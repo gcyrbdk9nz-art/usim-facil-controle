@@ -8,7 +8,7 @@ function ligar(){if(!navigator.geolocation||watch!=null)return;
       if(!pos||n.acc<=pos.acc*1.5||n.ts-pos.ts>15000)pos=n;avisa()},e=>{erro=e;avisa()},{enableHighAccuracy:true,maximumAge:3000,timeout:30000});avisa()}
 function desligar(){if(watch!=null){navigator.geolocation.clearWatch(watch);watch=null;avisa()}}
 const fresco=(ms=45000)=>pos&&Date.now()-pos.ts<=ms?pos:null;
-function estado(){if(!navigator.geolocation)return["bad","Sem GPS"];if(erro&&erro.code===1)return["bad","GPS bloqueado"];if(watch==null)return["","GPS em espera"];
+function estado(){if(!navigator.geolocation)return["bad","Sem GPS"];if(erro&&erro.code===1)return["bad","GPS bloqueado"];if(watch==null)return["","GPS espera"];
   const p=fresco(120000);return p?[p.acc<=30?"ok":"mid",`GPS ±${Math.round(p.acc)} m`]:["mid","Procurando GPS…"]}
 /* espera uma posição (até ms) */
 function esperar(ms){return new Promise(res=>{const f0=fresco();if(f0)return res(f0);ligar();const t0=Date.now(),iv=setInterval(()=>{const f=fresco();if(f||Date.now()-t0>ms||(erro&&erro.code===1)){clearInterval(iv);res(f||null)}},300)})}

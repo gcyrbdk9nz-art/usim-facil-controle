@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="pt-BR"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Usim Fácil Controle</title>
+<meta name="theme-color" content="#070b14">
+<script src="tema.js"></script>
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Usim Fácil">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="apple-touch-icon" sizes="180x180" href="icons/apple-touch-icon.png">
+<!-- Segurança: o app só fala com o próprio site. A única chamada externa é o nome da rua (OpenStreetMap), que recebe só as coordenadas. -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; worker-src 'self' blob:; connect-src 'self' blob: data: https://nominatim.openstreetmap.org; media-src 'self' blob: mediastream:; img-src 'self' blob: data:; style-src 'self' 'unsafe-inline'; font-src 'self' data:; object-src 'none'; base-uri 'self'; form-action 'none'">
+<link rel="stylesheet" href="app.css">
+</head><body>
+<div class="glow" aria-hidden="true"></div>
+<header class="top">
+  <button class="brand" id="inicio" aria-label="Início"><img src="icons/icon-192.png" alt=""><span><b>USIM</b><i>FÁCIL CONTROLE</i></span></button>
+  <div class="top-r">
+    <span class="gps" id="gps">GPS em espera</span>
+    <button class="ic theme-btn" id="themeBtn" aria-label="Escolher cor do app" aria-haspopup="true" aria-expanded="false"><i></i></button>
+    <button class="ic" id="btnCfg" aria-label="Configurações"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2.4"/><circle cx="8" cy="17" r="2.4"/></svg></button>
+    <div class="theme-menu" id="themeMenu" role="radiogroup" aria-label="Cor do app" hidden>
+      <b>Cor do app</b>
+      <button type="button" role="radio" data-theme-opt="aco" aria-checked="true"><span class="sw sw-aco"></span>Aço (azul)</button>
+      <button type="button" role="radio" data-theme-opt="aurora" aria-checked="false"><span class="sw sw-aurora"></span>Aurora (verde-azul)</button>
+      <button type="button" role="radio" data-theme-opt="rose" aria-checked="false"><span class="sw sw-rose"></span>Rosé (rosa)</button>
+    </div>
+  </div>
+</header>
+<main id="app"></main>
+<nav class="bottom" id="nav"><div class="in"><div class="tabs">
+  <button class="t" data-ir="etiquetas"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 6v12M8 6v12M11 6v12M15 6v12M20 6v12"/></svg>Etiquetas</button>
+  <button class="c" id="navLer" aria-label="Ler código"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M3 8V5a2 2 0 0 1 2-2h3M16 3h3a2 2 0 0 1 2 2v3M21 16v3a2 2 0 0 1-2 2h-3M8 21H5a2 2 0 0 1-2-2v-3M7 12h10"/></svg></button>
+  <button class="t" data-ir="folhas"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 10h18M9 4v16"/></svg>Manuscritas</button>
+</div></div></nav>
+<input type="file" id="inEtq" accept="image/*" hidden>
+<input type="file" id="inCam" accept="image/*" capture="environment" hidden>
+<input type="file" id="inFolha" accept="image/*,application/pdf" hidden>
+<div id="modal" class="modal" hidden><div class="sheet" role="dialog" aria-modal="true"></div></div>
+<div id="toast" class="toast" role="status" hidden></div>
+<script src="etiqueta.js"></script>
+<script src="manuscrito.js"></script>
+<script src="planilha.js"></script>
+<script src="geo.js"></script>
+<script src="leitor.js"></script>
+<script src="qualidade.js"></script>
+<script src="scanner.js"></script>
+<script src="tabela.js"></script>
+<script src="ocr.js"></script>
+<script src="app.js"></script>
+</body></html>

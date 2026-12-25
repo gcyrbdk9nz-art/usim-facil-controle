@@ -105,14 +105,14 @@ async function repetida(r,ant){const q=Etiqueta.num(ant.campos.quantidade),soma=
   Leitor.som(false);const op=await perguntar("Esta etiqueta já foi lida",`${tituloDe(ant)}, às ${horaBr(ant.ts)}${q!=null?`, quantidade ${ant.campos.quantidade}`:""}.`,[["ignorar","Ignorar esta leitura","pri"],...(/^Nota fiscal|^NFC/.test(ant.tipo)?[]:[["somar",`Somar na mesma linha (fica ${String(soma).replace(".",",")})`]]),["nova","Cadastrar em outra linha"]]);
   if(op==="somar"){ant.campos.quantidade=String(soma).replace(".",",");await guardar(ant);toast("Quantidade atualizada")}return op}
 async function ler(){Geo.ligar();
-  try{await Leitor.abrir({modo:cfg.modo,aoModo:m=>{cfg.modo=m;salvarCfg()},aoAbrir:()=>Leitor.gps(...Geo.estado()),aoFechar:()=>{desenhar()},
+  try{await Leitor.abrir({modo:cfg.modo,aoModo:m=>{cfg.modo=m;salvarCfg()},aoAbrir:()=>Leitor.gps(...Geo.estado()),aoFechar:()=>{desenhar()},aoFoto:()=>$("inEtqCam").click(),
     aoDesfazer:async id=>{const r=leituras.find(x=>x.id===id);if(r){await apagar(r);toast("Leitura desfeita")}},
     aoLer:async x=>{const ant=igual(x.texto);const r=nova(x);if(!ant)Leitor.som(true);
       if(ant){Leitor.pausar(true);const op=await repetida(r,ant);if(op!=="nova"){Leitor.pausar(false);return}}
       if(x.modo==="direto"&&!(r._i.partes&&!r._i.modelo)){if(x.outros.length)r.campos.obs=[r.campos.obs,"Outros códigos: "+x.outros.map(o=>o.texto).join(" | ")].filter(Boolean).join(" · ");const g=await guardar(r);Leitor.pausar(false);Leitor.ultima(tituloDe(g),`${plural(leituras.filter(z=>!z.enviadoEm).length,"leitura","leituras")} · ${g.lat!=null?"GPS gravado":"buscando GPS"}`,g.id);return}
       Leitor.pausar(true);await new Promise(res=>formulario(r,{nova:true,aoFim:res}));Leitor.pausar(false)}})}
   catch(e){console.error(e);if(e&&e.name==="NotAllowedError")janela('<h3>A câmera está bloqueada</h3><p class="muted">No iPhone: Ajustes › Safari › Câmera › Permitir. Depois feche e abra o app. Enquanto isso, você pode ler de uma foto.</p><div class="acts"><button class="btn pri" data-fechar onclick="">Entendi</button></div>');else{toast("Não consegui abrir a câmera aqui. Use Ler de uma foto.",4000)}}}
-$("inEtq").onchange=async e=>{const f=e.target.files[0];e.target.value="";if(!f)return;Geo.ligar();const p=progresso("Procurando códigos na foto…");
+$("inEtq").onchange=$("inEtqCam").onchange=async e=>{const f=e.target.files[0];e.target.value="";if(!f)return;Geo.ligar();const p=progresso("Procurando códigos na foto…");
   try{const L=await Leitor.foto(f);const red=await reduzir(f,1600);p.fim();
     if(!L.length){const op=await perguntar("Não achei nenhum código nesta foto","Chegue mais perto, evite reflexo e deixe o código inteiro na imagem.",[["cam","Usar a câmera ao vivo","pri"],["dig","Digitar o código"]]);if(op==="cam")ler();else if(op==="dig")formulario(nova({texto:"",formato:"Digitado",foto:red}),{nova:true,digitar:true});return}
     Leitor.som(true);const r=nova({...L[0],outros:L.slice(1),foto:red});const ant=igual(r.codigo);if(ant&&await repetida(r,ant)!=="nova")return desenhar();formulario(r,{nova:true})}

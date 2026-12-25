@@ -43,7 +43,7 @@ function order(q){ // canto superior esquerdo, superior direito, inferior direit
   const c={x:q.reduce((s,p)=>s+p.x,0)/4,y:q.reduce((s,p)=>s+p.y,0)/4};
   const s=q.slice().sort((a,b)=>Math.atan2(a.y-c.y,a.x-c.x)-Math.atan2(b.y-c.y,b.x-c.x)); // começa no canto de cima-esquerda (ângulo ~ -135°)
   let k=0,m=Infinity;s.forEach((p,i)=>{const v=p.x+p.y;if(v<m){m=v;k=i}});return s.slice(k).concat(s.slice(0,k))}
-function detect(src){
+function manchaClara(src){
   const W=src.width,H=src.height,sc=Math.min(1,360/Math.max(W,H)),w=Math.max(8,Math.round(W*sc)),h=Math.max(8,Math.round(H*sc));
   const c=canvasOf(w,h),x=c.getContext("2d");x.drawImage(src,0,0,w,h);const d=x.getImageData(0,0,w,h).data;
   const g=new Float32Array(w*h);for(let i=0;i<w*h;i++){const r=d[i*4],gg=d[i*4+1],b=d[i*4+2];
@@ -64,6 +64,33 @@ function detect(src){
   const q=bestQuad(hull(pts));if(!q)return null;
   if(polyArea(q)<w*h*0.06)return null;
   return order(q.map(p=>({x:Math.min(W,Math.max(0,p.x/sc)),y:Math.min(H,Math.max(0,p.y/sc))})))}
+/* Quando a mesa também é clara ou há sombra forte, a mancha clara não separa o papel. Aqui procuramos as 4 retas da borda:
+   lado de dentro mais claro que o de fora. As linhas da tabela não confundem, porque têm papel branco dos dois lados. */
+function detect(src){
+  const W=src.width,H=src.height,sc=Math.min(1,480/Math.max(W,H)),w=Math.max(8,Math.round(W*sc)),h=Math.max(8,Math.round(H*sc));
+  const mc=manchaClara(src),c=canvasOf(w,h),x=c.getContext("2d");x.imageSmoothingQuality="high";x.drawImage(src,0,0,w,h);const d=x.getImageData(0,0,w,h).data;
+  const g=new Float32Array(w*h);for(let i=0;i<w*h;i++){const r=d[i*4],gg=d[i*4+1],b=d[i*4+2];g[i]=0.299*r+0.587*gg+0.114*b-0.35*(Math.max(r,gg,b)-Math.min(r,gg,b))}
+  const f=boxBlur(g,w,h,1),NT=360,RM=Math.ceil(Math.hypot(w,h)),acc=new Float32Array(NT*(2*RM+1)),cos=[],sin=[];
+  for(let t=0;t<NT;t++){cos.push(Math.cos(t*Math.PI/180));sin.push(Math.sin(t*Math.PI/180))}
+  // cada ponto de borda vota na reta que passa por ele; o ângulo diz de que lado fica o claro
+  for(let y=2;y<h-2;y++)for(let xx=2;xx<w-2;xx++){const i=y*w+xx,gx=f[i+1]-f[i-1]+.5*(f[i+1-w]-f[i-1-w]+f[i+1+w]-f[i-1+w]),gy=f[i+w]-f[i-w]+.5*(f[i+w-1]-f[i-w-1]+f[i+w+1]-f[i-w+1]),m=Math.hypot(gx,gy);if(m<5)continue;
+    const a=Math.round(Math.atan2(gy,gx)*180/Math.PI)+360,v=Math.min(1,m/28);for(let k=-3;k<=3;k++){const t=(a+k)%NT;acc[t*(2*RM+1)+Math.round(xx*cos[t]+y*sin[t])+RM]+=v}}
+  const retas=dir=>{ // as retas mais votadas cujo lado claro aponta para "dir"
+    const L=[];for(let k=-32;k<=32;k++){const t=(dir+k+NT)%NT;for(let r=1;r<2*RM;r++){const j=t*(2*RM+1)+r,v=acc[j]+.5*(acc[j-1]+acc[j+1]);if(v>14)L.push([v,t,r-RM])}}
+    L.sort((a,b)=>b[0]-a[0]);const S=[],cx=w/2,cy=h/2;for(const l of L){const pos=l[2]-cx*cos[l[1]]-cy*sin[l[1]];if(S.some(o=>Math.abs(o.pos-pos)<7&&Math.min(Math.abs(o.t-l[1]),NT-Math.abs(o.t-l[1]))<7))continue;S.push({t:l[1],r:l[2],pos});if(S.length>=9)break}
+    const b={0:{t:0,r:0},90:{t:90,r:0},180:{t:180,r:-(w-1)},270:{t:270,r:-(h-1)}}[dir];b.borda=true;S.push(b);return S};
+  const cruza=(a,b)=>{const D=cos[a.t]*sin[b.t]-sin[a.t]*cos[b.t];return Math.abs(D)<.3?null:{x:(a.r*sin[b.t]-b.r*sin[a.t])/D,y:(cos[a.t]*b.r-cos[b.t]*a.r)/D}};
+  const f2=boxBlur(g,w,h,1),val=(X,Y)=>{X=Math.round(X);Y=Math.round(Y);return X<0||Y<0||X>=w||Y>=h?null:f2[Y*w+X]};
+  const lado=(p,q,borda)=>{const n=Math.hypot(q.x-p.x,q.y-p.y);if(n<20)return 0;if(borda)return .5;const nx=-(q.y-p.y)/n,ny=(q.x-p.x)/n;let s=0,N=0; // normal para dentro (cantos em sentido horário)
+    for(let i=1;i<32;i++){const X=p.x+(q.x-p.x)*i/32,Y=p.y+(q.y-p.y)*i/32,a=val(X+nx*4,Y+ny*4),b=val(X-nx*4,Y-ny*4),e=val(X+nx*9,Y+ny*9);N++;if(a==null||b==null){s+=.3;continue}if(Math.max(a,e||0)-b>Math.max(5,.035*a))s++}return s/N};
+  const memo=new Map(),nota=(q,B)=>{const ar=polyArea(q)/(w*h);if(ar<.1)return 0;let mn=1,sm=0,nb=0;for(let i=0;i<4;i++){const p=q[i],n=q[(i+1)%4],k=(p.x|0)+","+(p.y|0)+","+(n.x|0)+","+(n.y|0)+(B&&B[i]?"b":"");let v=memo.get(k);if(v==null){v=lado(p,n,B&&B[i]);memo.set(k,v)}if(B&&B[i])nb++;mn=Math.min(mn,v);sm+=v}
+    return nb>2||mn<.35?0:.55*sm/4+.45*mn+.3*Math.sqrt(ar)};
+  let best=0,quad=null;const T=retas(90),R=retas(180),B=retas(270),E=retas(0),fora=p=>!p||p.x<-w*.04||p.y<-h*.04||p.x>w*1.04||p.y>h*1.04;
+  for(const t of T)for(const e of E){const a=cruza(t,e);if(fora(a))continue;for(const r of R){const b=cruza(t,r);if(fora(b)||b.x-a.x<w*.15)continue;for(const o of B){const cc=cruza(o,r),dd=cruza(o,e);if(fora(cc)||fora(dd)||cc.y-b.y<h*.12||dd.y-a.y<h*.12||cc.x-dd.x<w*.15)continue;
+    const n=nota([a,b,cc,dd],[t.borda,r.borda,o.borda,e.borda]);if(n>best){best=n;quad=[a,b,cc,dd]}}}}
+  if(mc){const n=nota(mc.map(p=>({x:p.x*sc,y:p.y*sc})));if(n>=best-.02||best<.75)return n>0||!quad?mc:final(quad)}
+  return quad&&best>.6?final(quad):mc;
+  function final(q){return order(q.map(p=>({x:Math.min(W,Math.max(0,p.x/sc)),y:Math.min(H,Math.max(0,p.y/sc))})))}}
 function defaultQuad(W,H){const i=0.06;return[{x:W*i,y:H*i},{x:W*(1-i),y:H*i},{x:W*(1-i),y:H*(1-i)},{x:W*i,y:H*(1-i)}]}
 
 /* ---------- 2) endireitar ---------- */
@@ -198,5 +225,5 @@ async function open(blob){
     stepCorners();
   });
 }
-window.DocScanner={open,_test:{detect,warp,enhance,order}};
+window.DocScanner={open,_test:{detect,manchaClara,warp,enhance,order}};
 })();

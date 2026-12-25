@@ -155,7 +155,7 @@ body.kb .bottom{display:none}
 .lei.achou .mira{border-color:#2be08c;box-shadow:0 0 0 200vmax rgba(10,90,55,.5)}
 .lei .topo{position:absolute;left:0;right:0;top:0;display:flex;gap:8px;align-items:center;padding:calc(env(safe-area-inset-top) + 10px) 12px}
 .lei .topo .gps{margin-right:auto;background:rgba(0,0,0,.5);color:#fff}
-.lei .cb{min-width:48px;height:48px;border-radius:24px;background:rgba(0,0,0,.5);font-weight:700;padding:0 14px}.lei .cb.on{background:#fff;color:#000}
+.lei .cb{min-width:48px;height:48px;border-radius:24px;background:rgba(0,0,0,.5);font-weight:700;padding:0 14px}.lei .cb.on{background:#fff;color:#000}.lei .tfoto{justify-self:center;background:#fff;color:#04101f}
 .lei .dica{position:absolute;left:16px;right:16px;top:calc(58% + 14px);text-align:center;font-weight:600;text-shadow:0 1px 4px #000}
 .lei .base{position:absolute;left:0;right:0;bottom:0;padding:12px 14px calc(env(safe-area-inset-bottom) + 14px);display:grid;gap:10px}
 .lei .ult{background:rgba(8,14,26,.86);border:1px solid rgba(255,255,255,.16);border-radius:18px;padding:12px 14px;display:flex;gap:10px;align-items:center}.lei .ult span{flex:1;min-width:0}.lei .ult b{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.lei .ult small{color:#b8c4d8}
